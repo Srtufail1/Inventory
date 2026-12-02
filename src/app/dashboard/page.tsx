@@ -78,35 +78,61 @@ async function DashboardData() {
     .sort(([, a], [, b]) => b - a)
     .map(([customer, quantity]) => ({ customer, quantity }));
 
-  // === Monthly Trends (last 6 months) ===
-  const monthlyTrends = [];
-  for (let i = 5; i >= 0; i--) {
-    const monthDate = subMonths(now, i);
-    const monthStart = startOfMonth(monthDate);
-    const monthEnd = endOfMonth(monthDate);
-    const monthLabel = format(monthDate, "MMM yyyy");
+  // === Monthly Trends (all months, from earliest record to now) ===
+  type MonthBucket = {
+    month: string;
+    inwardCount: number;
+    outwardCount: number;
+    inwardQty: number;
+    outwardQty: number;
+  };
+  const buckets = new Map<string, MonthBucket>();
+  const bucketFor = (d: Date) => {
+    const key = format(d, "yyyy-MM");
+    let b = buckets.get(key);
+    if (!b) {
+      b = {
+        month: format(d, "MMM yyyy"),
+        inwardCount: 0,
+        outwardCount: 0,
+        inwardQty: 0,
+        outwardQty: 0,
+      };
+      buckets.set(key, b);
+    }
+    return b;
+  };
 
-    const monthInward = inwardData.filter(
-      (item) => item.addDate >= monthStart && item.addDate <= monthEnd
-    );
-    const monthOutward = outwardData.filter(
-      (item) => item.outDate >= monthStart && item.outDate <= monthEnd
-    );
+  let earliest = startOfMonth(subMonths(now, 5)); // always show at least 6 months
+  inwardData.forEach((item) => {
+    if (item.addDate < earliest) earliest = startOfMonth(item.addDate);
+  });
+  outwardData.forEach((item) => {
+    if (item.outDate < earliest) earliest = startOfMonth(item.outDate);
+  });
 
-    monthlyTrends.push({
-      month: monthLabel,
-      inwardCount: monthInward.length,
-      outwardCount: monthOutward.length,
-      inwardQty: monthInward.reduce(
-        (sum, item) => sum + (parseInt(item.quantity) || 0),
-        0
-      ),
-      outwardQty: monthOutward.reduce(
-        (sum, item) => sum + (parseInt(item.quantity) || 0),
-        0
-      ),
-    });
+  // Create empty buckets for every month in range (keeps gaps visible)
+  for (let d = earliest; d <= now; d = startOfMonth(subMonths(d, -1))) {
+    bucketFor(d);
   }
+  inwardData.forEach((item) => {
+    if (item.addDate > now) return;
+    const b = bucketFor(item.addDate);
+    b.inwardCount++;
+    b.inwardQty += parseInt(item.quantity) || 0;
+  });
+  outwardData.forEach((item) => {
+    if (item.outDate > now) return;
+    const b = bucketFor(item.outDate);
+    b.outwardCount++;
+    b.outwardQty += parseInt(item.quantity) || 0;
+  });
+
+  const allMonthlyTrends = Array.from(buckets.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([, b]) => b);
+  // Last 6 months — used for "Trends at a Glance" and month-over-month change
+  const monthlyTrends = allMonthlyTrends.slice(-6);
 
   // === Top Items by Quantity ===
   const itemQuantities: Record<string, number> = {};
@@ -595,6 +621,7 @@ async function DashboardData() {
       }}
       topCustomers={allCustomersSorted}
       monthlyTrends={monthlyTrends}
+      allMonthlyTrends={allMonthlyTrends}
       topItems={allItemsSorted}
       todayActivity={todayActivity}
       monthChange={monthChange}

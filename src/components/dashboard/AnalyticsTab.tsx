@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useCallback } from "react";
 import {
   TrendingUp,
   UserPlus,
@@ -176,24 +176,34 @@ const ChartTooltip = ({ active, payload, label }: any) => {
 
 // ── Main Component ──────────────────────────────────────────────────
 
+// Width allotted to each month in the scrollable trends chart
+const TREND_MONTH_WIDTH = 64;
+
 const AnalyticsTab = ({
   monthlyTrends,
+  allMonthlyTrends,
   customerGrowth,
   topCustomers,
   topItems,
   customerBalances,
 }: {
   monthlyTrends: MonthlyTrend[];
+  allMonthlyTrends: MonthlyTrend[];
   customerGrowth: CustomerGrowth[];
   topCustomers: TopCustomer[];
   topItems: TopItem[];
   customerBalances: CustomerBalance[];
 }) => {
-  // Shorten month labels for chart axis (e.g. "Jan 2025" → "Jan")
-  const trendsData = monthlyTrends.map((m) => ({
-    ...m,
-    shortMonth: m.month.split(" ")[0],
-  }));
+  // Shorten month labels for chart axis (e.g. "Jan 2025" → "Jan '25")
+  const trendsData = allMonthlyTrends.map((m) => {
+    const [mon, year] = m.month.split(" ");
+    return { ...m, shortMonth: `${mon} '${year?.slice(-2) ?? ""}` };
+  });
+
+  // Start the scrollable chart at the most recent month
+  const scrollToLatest = useCallback((el: HTMLDivElement | null) => {
+    if (el) el.scrollLeft = el.scrollWidth;
+  }, []);
 
   const growthData = customerGrowth.map((c) => ({
     ...c,
@@ -263,7 +273,13 @@ const AnalyticsTab = ({
           title="Monthly Trends (Quantity)"
           icon={<TrendingUp className="h-4 w-4" />}
         >
-          <div className="p-4">
+          <div ref={scrollToLatest} className="p-4 overflow-x-auto">
+            <div
+              style={{
+                width: trendsData.length * TREND_MONTH_WIDTH,
+                minWidth: "100%",
+              }}
+            >
             <ResponsiveContainer width="100%" height={220}>
               <BarChart
                 data={trendsData}
@@ -271,6 +287,7 @@ const AnalyticsTab = ({
               >
                 <XAxis
                   dataKey="shortMonth"
+                  interval={0}
                   tick={{ fontSize: 11 }}
                   axisLine={false}
                   tickLine={false}
@@ -303,6 +320,7 @@ const AnalyticsTab = ({
                 />
               </BarChart>
             </ResponsiveContainer>
+            </div>
           </div>
         </CollapsibleSection>
 
