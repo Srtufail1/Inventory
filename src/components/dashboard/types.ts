@@ -194,6 +194,7 @@ export type Props = {
   stats: Stats;
   topCustomers: TopCustomer[];
   monthlyTrends: MonthlyTrend[];
+  allMonthlyTrends: MonthlyTrend[];
   topItems: TopItem[];
   todayActivity: TodayActivity;
   monthChange: MonthChange;
