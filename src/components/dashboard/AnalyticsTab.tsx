@@ -14,7 +14,6 @@ import {
   XAxis,
   YAxis,
   Tooltip,
-  Legend,
   ResponsiveContainer,
 } from "recharts";
 import CollapsibleSection from "./CollapsibleSection";
@@ -178,6 +177,12 @@ const ChartTooltip = ({ active, payload, label }: any) => {
 
 // Width allotted to each month in the scrollable trends chart
 const TREND_MONTH_WIDTH = 64;
+const TREND_Y_AXIS_WIDTH = 50;
+const TREND_X_AXIS_HEIGHT = 30;
+const TREND_CHART_HEIGHT = 220;
+const TREND_CHART_MARGIN = { top: 5, right: 0, left: 0, bottom: 5 };
+const TREND_INWARD_COLOR = "hsl(217, 91%, 60%)";
+const TREND_OUTWARD_COLOR = "hsl(25, 95%, 53%)";
 
 const AnalyticsTab = ({
   monthlyTrends,
@@ -273,53 +278,94 @@ const AnalyticsTab = ({
           title="Monthly Trends (Quantity)"
           icon={<TrendingUp className="h-4 w-4" />}
         >
-          <div ref={scrollToLatest} className="p-4 overflow-x-auto">
-            <div
-              style={{
-                width: trendsData.length * TREND_MONTH_WIDTH,
-                minWidth: "100%",
-              }}
-            >
-            <ResponsiveContainer width="100%" height={220}>
-              <BarChart
-                data={trendsData}
-                margin={{ top: 5, right: 10, left: -10, bottom: 5 }}
-              >
-                <XAxis
-                  dataKey="shortMonth"
-                  interval={0}
-                  tick={{ fontSize: 11 }}
-                  axisLine={false}
-                  tickLine={false}
+          <div className="p-4">
+            <div className="flex">
+              {/* Fixed Y-axis — same data & bars (invisible) so ticks match the scrolling chart */}
+              <div className="shrink-0" style={{ width: TREND_Y_AXIS_WIDTH }}>
+                <BarChart
+                  width={TREND_Y_AXIS_WIDTH}
+                  height={TREND_CHART_HEIGHT}
+                  data={trendsData}
+                  margin={TREND_CHART_MARGIN}
+                >
+                  <XAxis
+                    dataKey="shortMonth"
+                    height={TREND_X_AXIS_HEIGHT}
+                    tick={false}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    width={TREND_Y_AXIS_WIDTH}
+                    tick={{ fontSize: 10 }}
+                    axisLine={false}
+                    tickLine={false}
+                    tickFormatter={(v) => v.toLocaleString("en-IN")}
+                  />
+                  <Bar dataKey="inwardQty" fillOpacity={0} isAnimationActive={false} />
+                  <Bar dataKey="outwardQty" fillOpacity={0} isAnimationActive={false} />
+                </BarChart>
+              </div>
+
+              {/* Scrollable bars */}
+              <div ref={scrollToLatest} className="flex-1 min-w-0 overflow-x-auto">
+                <div
+                  style={{
+                    width: trendsData.length * TREND_MONTH_WIDTH,
+                    minWidth: "100%",
+                  }}
+                >
+                  <ResponsiveContainer width="100%" height={TREND_CHART_HEIGHT}>
+                    <BarChart
+                      data={trendsData}
+                      margin={{ ...TREND_CHART_MARGIN, right: 10 }}
+                    >
+                      <XAxis
+                        dataKey="shortMonth"
+                        height={TREND_X_AXIS_HEIGHT}
+                        interval={0}
+                        tick={{ fontSize: 11 }}
+                        axisLine={false}
+                        tickLine={false}
+                      />
+                      <YAxis hide />
+                      <Tooltip content={<ChartTooltip />} />
+                      <Bar
+                        dataKey="inwardQty"
+                        name="Inward"
+                        fill={TREND_INWARD_COLOR}
+                        radius={[4, 4, 0, 0]}
+                        maxBarSize={40}
+                      />
+                      <Bar
+                        dataKey="outwardQty"
+                        name="Outward"
+                        fill={TREND_OUTWARD_COLOR}
+                        radius={[4, 4, 0, 0]}
+                        maxBarSize={40}
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            </div>
+
+            {/* Fixed legend */}
+            <div className="flex items-center justify-center gap-4 mt-2 text-xs text-muted-foreground">
+              <div className="flex items-center gap-1.5">
+                <span
+                  className="w-2.5 h-2.5"
+                  style={{ backgroundColor: TREND_INWARD_COLOR }}
                 />
-                <YAxis
-                  tick={{ fontSize: 10 }}
-                  axisLine={false}
-                  tickLine={false}
-                  tickFormatter={(v) => v.toLocaleString("en-IN")}
+                <span style={{ color: TREND_INWARD_COLOR }}>Inward</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span
+                  className="w-2.5 h-2.5"
+                  style={{ backgroundColor: TREND_OUTWARD_COLOR }}
                 />
-                <Tooltip content={<ChartTooltip />} />
-                <Legend
-                  wrapperStyle={{ fontSize: 12 }}
-                  iconSize={10}
-                  iconType="square"
-                />
-                <Bar
-                  dataKey="inwardQty"
-                  name="Inward"
-                  fill="hsl(217, 91%, 60%)"
-                  radius={[4, 4, 0, 0]}
-                  maxBarSize={40}
-                />
-                <Bar
-                  dataKey="outwardQty"
-                  name="Outward"
-                  fill="hsl(25, 95%, 53%)"
-                  radius={[4, 4, 0, 0]}
-                  maxBarSize={40}
-                />
-              </BarChart>
-            </ResponsiveContainer>
+                <span style={{ color: TREND_OUTWARD_COLOR }}>Outward</span>
+              </div>
             </div>
           </div>
         </CollapsibleSection>
