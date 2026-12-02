@@ -19,6 +19,7 @@ const DashboardSummary: React.FC<Props> = ({
   topCustomers,
   monthlyTrends,
   allMonthlyTrends,
+  customerMonthlyTrends,
   topItems,
   todayActivity,
   monthChange,
@@ -121,6 +122,7 @@ const DashboardSummary: React.FC<Props> = ({
             <AnalyticsTab
               monthlyTrends={monthlyTrends}
               allMonthlyTrends={allMonthlyTrends}
+              customerMonthlyTrends={customerMonthlyTrends}
               customerGrowth={customerGrowth}
               topCustomers={topCustomers}
               topItems={topItems}

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import {
   TrendingUp,
   UserPlus,
@@ -16,10 +16,18 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import CollapsibleSection from "./CollapsibleSection";
 import { Badge } from "./dashboard-utils";
 import type {
   MonthlyTrend,
+  CustomerMonthlyTrends,
   CustomerGrowth,
   TopCustomer,
   TopItem,
@@ -177,6 +185,7 @@ const ChartTooltip = ({ active, payload, label }: any) => {
 
 // Width allotted to each month in the scrollable trends chart
 const TREND_MONTH_WIDTH = 64;
+const ALL_CUSTOMERS = "__all__";
 const TREND_Y_AXIS_WIDTH = 50;
 const TREND_X_AXIS_HEIGHT = 30;
 const TREND_CHART_HEIGHT = 220;
@@ -187,6 +196,7 @@ const TREND_OUTWARD_COLOR = "hsl(25, 95%, 53%)";
 const AnalyticsTab = ({
   monthlyTrends,
   allMonthlyTrends,
+  customerMonthlyTrends,
   customerGrowth,
   topCustomers,
   topItems,
@@ -194,16 +204,42 @@ const AnalyticsTab = ({
 }: {
   monthlyTrends: MonthlyTrend[];
   allMonthlyTrends: MonthlyTrend[];
+  customerMonthlyTrends: CustomerMonthlyTrends;
   customerGrowth: CustomerGrowth[];
   topCustomers: TopCustomer[];
   topItems: TopItem[];
   customerBalances: CustomerBalance[];
 }) => {
-  // Shorten month labels for chart axis (e.g. "Jan 2025" → "Jan '25")
-  const trendsData = allMonthlyTrends.map((m) => {
-    const [mon, year] = m.month.split(" ");
-    return { ...m, shortMonth: `${mon} '${year?.slice(-2) ?? ""}` };
-  });
+  const [trendCustomer, setTrendCustomer] = useState(ALL_CUSTOMERS);
+
+  const trendCustomerOptions = useMemo(
+    () =>
+      Object.keys(customerMonthlyTrends).sort((a, b) =>
+        a.localeCompare(b, undefined, { sensitivity: "base" })
+      ),
+    [customerMonthlyTrends]
+  );
+
+  // Shorten month labels for chart axis (e.g. "Jan 2025" → "Jan '25").
+  // When a customer is selected, swap in that customer's quantities (0 for inactive months).
+  const trendsData = useMemo(() => {
+    const customerMonths =
+      trendCustomer === ALL_CUSTOMERS
+        ? null
+        : customerMonthlyTrends[trendCustomer] ?? {};
+    return allMonthlyTrends.map((m) => {
+      const [mon, year] = m.month.split(" ");
+      const shortMonth = `${mon} '${year?.slice(-2) ?? ""}`;
+      if (!customerMonths) return { ...m, shortMonth };
+      const c = customerMonths[m.month];
+      return {
+        ...m,
+        shortMonth,
+        inwardQty: c?.inwardQty ?? 0,
+        outwardQty: c?.outwardQty ?? 0,
+      };
+    });
+  }, [allMonthlyTrends, customerMonthlyTrends, trendCustomer]);
 
   // Start the scrollable chart at the most recent month
   const scrollToLatest = useCallback((el: HTMLDivElement | null) => {
@@ -279,6 +315,24 @@ const AnalyticsTab = ({
           icon={<TrendingUp className="h-4 w-4" />}
         >
           <div className="p-4">
+            <div className="flex items-center justify-end gap-2 mb-3">
+              <span className="text-xs text-muted-foreground">Customer</span>
+              <Select value={trendCustomer} onValueChange={setTrendCustomer}>
+                <SelectTrigger className="h-8 w-[200px] text-xs">
+                  <SelectValue placeholder="All customers" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ALL_CUSTOMERS} className="text-xs">
+                    All customers
+                  </SelectItem>
+                  {trendCustomerOptions.map((c) => (
+                    <SelectItem key={c} value={c} className="text-xs">
+                      {c}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
             <div className="flex">
               {/* Fixed Y-axis — same data & bars (invisible) so ticks match the scrolling chart */}
               <div className="shrink-0" style={{ width: TREND_Y_AXIS_WIDTH }}>

@@ -35,6 +35,12 @@ export type MonthlyTrend = {
   outwardQty: number;
 };
 
+/** customer → month label ("MMM yyyy") → quantities; months with no activity are omitted */
+export type CustomerMonthlyTrends = Record<
+  string,
+  Record<string, { inwardQty: number; outwardQty: number }>
+>;
+
 export type TopItem = {
   item: string;
   quantity: number;
@@ -195,6 +201,7 @@ export type Props = {
   topCustomers: TopCustomer[];
   monthlyTrends: MonthlyTrend[];
   allMonthlyTrends: MonthlyTrend[];
+  customerMonthlyTrends: CustomerMonthlyTrends;
   topItems: TopItem[];
   todayActivity: TodayActivity;
   monthChange: MonthChange;
