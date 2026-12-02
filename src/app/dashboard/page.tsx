@@ -115,17 +115,31 @@ async function DashboardData() {
   for (let d = earliest; d <= now; d = startOfMonth(subMonths(d, -1))) {
     bucketFor(d);
   }
+  // Per-customer monthly quantities (sparse: only months with activity)
+  const customerMonthlyTrends: Record<
+    string,
+    Record<string, { inwardQty: number; outwardQty: number }>
+  > = {};
+  const customerBucketFor = (customer: string, month: string) => {
+    const months = (customerMonthlyTrends[customer] ??= {});
+    return (months[month] ??= { inwardQty: 0, outwardQty: 0 });
+  };
+
   inwardData.forEach((item) => {
     if (item.addDate > now) return;
+    const qty = parseInt(item.quantity) || 0;
     const b = bucketFor(item.addDate);
     b.inwardCount++;
-    b.inwardQty += parseInt(item.quantity) || 0;
+    b.inwardQty += qty;
+    if (item.customer) customerBucketFor(item.customer, b.month).inwardQty += qty;
   });
   outwardData.forEach((item) => {
     if (item.outDate > now) return;
+    const qty = parseInt(item.quantity) || 0;
     const b = bucketFor(item.outDate);
     b.outwardCount++;
-    b.outwardQty += parseInt(item.quantity) || 0;
+    b.outwardQty += qty;
+    if (item.customer) customerBucketFor(item.customer, b.month).outwardQty += qty;
   });
 
   const allMonthlyTrends = Array.from(buckets.entries())
@@ -622,6 +636,7 @@ async function DashboardData() {
       topCustomers={allCustomersSorted}
       monthlyTrends={monthlyTrends}
       allMonthlyTrends={allMonthlyTrends}
+      customerMonthlyTrends={customerMonthlyTrends}
       topItems={allItemsSorted}
       todayActivity={todayActivity}
       monthChange={monthChange}
